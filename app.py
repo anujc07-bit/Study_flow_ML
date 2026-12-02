@@ -19,6 +19,7 @@ def get_input(message, minimum, maximum, integer=False):
     while True:
         try:
             value = input(message).strip()
+
             if not value:
                 print("Input cannot be empty.")
                 continue
@@ -30,8 +31,9 @@ def get_input(message, minimum, maximum, integer=False):
                 continue
 
             return value
+
         except ValueError:
-            print("Invalid input. Enter a valid number.")
+            print("Please enter a valid number.")
 
 
 def predict_productivity():
@@ -59,72 +61,80 @@ def predict_productivity():
     else:
         level = "NEEDS IMPROVEMENT"
 
-    print("\n========== YOUR RESULT ==========")
-    print(f"Predicted Productivity: {prediction:.2f}/100")
+    print("\n========== PREDICTION RESULT ==========")
+    print(f"Productivity Score: {prediction:.2f}/100")
     print(f"Productivity Level: {level}")
 
     print("\nSuggestions:")
 
     if data["sleep_hours"] < 7:
         print("- Try maintaining a consistent sleep schedule.")
+
     if data["mobile_usage_hours"] > 2:
         print("- Reduce mobile usage during study sessions.")
+
     if data["energy_level"] <= 4:
         print("- Consider taking a short rest.")
+
     if data["distractions"] >= 6:
         print("- Choose a quieter study environment.")
-    if data["breaks_taken"] == 0 and data["study_hours"] >= 2:
-        print("- Include short breaks in longer study sessions.")
 
-    print("=================================")
+    if data["breaks_taken"] == 0 and data["study_hours"] >= 2:
+        print("- Include short breaks during longer study sessions.")
+
+    print("=======================================")
 
 
 def show_performance():
     print("\n========== MODEL PERFORMANCE ==========")
     print(f"MAE: {model_data['mae']:.2f}")
+    print(f"MSE: {model_data['mse']:.2f}")
     print(f"RMSE: {model_data['rmse']:.2f}")
     print(f"R2 Score: {model_data['r2']:.3f}")
     print("=======================================")
 
 
-def show_feature_importance():
-    importance = pd.DataFrame({
-        "Feature": features,
-        "Importance": model.feature_importances_
-    }).sort_values(by="Importance", ascending=False)
+def show_coefficients():
+    print("\n========== LINEAR REGRESSION COEFFICIENTS ==========")
 
-    print("\n========== FEATURE IMPORTANCE ==========")
+    for feature, coefficient in zip(features, model.coef_):
+        print(f"{feature:<25} {coefficient: .4f}")
 
-    for _, row in importance.iterrows():
-        print(f"{row['Feature']:<25} {row['Importance'] * 100:.2f}%")
-
-    print("========================================")
+    print(f"\nIntercept: {model.intercept_:.4f}")
+    print("\nCoefficients describe the fitted linear relationship.")
+    print("They do not prove that a feature causes productivity changes.")
+    print("====================================================")
 
 
 def main():
     while True:
         print("\n" + "=" * 45)
-        print("             FOCUSFLOW")
-        print("   Smart Study Productivity Predictor")
+        print("              FOCUSFLOW")
+        print("       Linear Regression Model")
         print("=" * 45)
+
         print("1. Predict Productivity")
         print("2. View Model Performance")
-        print("3. View Feature Importance")
+        print("3. View Regression Coefficients")
         print("4. Exit")
 
         choice = input("\nEnter your choice (1-4): ").strip()
 
         if choice == "1":
             predict_productivity()
+
         elif choice == "2":
             show_performance()
+
         elif choice == "3":
-            show_feature_importance()
+            show_coefficients()
+
         elif choice == "4":
             print("\nThank you for using FocusFlow!")
             break
+
         else:
-            print("\nInvalid choice. Try again.")
+            print("\nInvalid choice. Please try again.")
 
 
 if __name__ == "__main__":

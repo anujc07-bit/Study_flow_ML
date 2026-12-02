@@ -2,11 +2,12 @@
 import pandas as pd
 import numpy as np
 import joblib
+import matplotlib.pyplot as plt
 
 from pathlib import Path
 from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
 # Project directory
 BASE_DIR = Path(__file__).resolve().parent
@@ -15,43 +16,35 @@ BASE_DIR = Path(__file__).resolve().parent
 data = pd.read_csv(BASE_DIR / "dataset" / "study_data.csv")
 
 # Input features
-X = data[
-    [
-        "sleep_hours",
-        "study_hours",
-        "mobile_usage_hours",
-        "energy_level",
-        "subject_difficulty",
-        "breaks_taken",
-        "distractions"
-    ]
+features = [
+    "sleep_hours",
+    "study_hours",
+    "mobile_usage_hours",
+    "energy_level",
+    "subject_difficulty",
+    "breaks_taken",
+    "distractions"
 ]
 
-# Output variable
+X = data[features]
 y = data["productivity_score"]
 
-# Split dataset
+# Split dataset into training and testing data
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.20, random_state=42
 )
 
-# Create Random Forest model
-model = RandomForestRegressor(
-    n_estimators=150,
-    random_state=42,
-    max_depth=10,
-    min_samples_leaf=2
-)
-
-# Train model
+# Create and train Linear Regression model
+model = LinearRegression()
 model.fit(X_train, y_train)
 
-# Test model
+# Make predictions
 predictions = model.predict(X_test)
 
-# Calculate performance
+# Model evaluation
+mse = mean_squared_error(y_test, predictions)
+rmse = np.sqrt(mse)
 mae = mean_absolute_error(y_test, predictions)
-rmse = np.sqrt(mean_squared_error(y_test, predictions))
 r2 = r2_score(y_test, predictions)
 
 # Save trained model
@@ -61,24 +54,59 @@ model_dir.mkdir(exist_ok=True)
 joblib.dump(
     {
         "model": model,
-        "features": list(X.columns),
+        "features": features,
         "mae": mae,
+        "mse": mse,
         "rmse": rmse,
         "r2": r2
     },
     model_dir / "productivity_model.pkl"
 )
 
-# Display results
+# Display evaluation results
 print("\n===================================")
-print("       FOCUSFLOW MODEL TRAINED")
+print("  FOCUSFLOW LINEAR REGRESSION")
 print("===================================")
-
 print("Training records:", len(X_train))
 print("Testing records:", len(X_test))
-
 print(f"MAE: {mae:.2f}")
+print(f"MSE: {mse:.2f}")
 print(f"RMSE: {rmse:.2f}")
 print(f"R2 Score: {r2:.3f}")
-
 print("\nModel saved successfully!")
+
+# Plot 1: Actual vs Predicted values
+plt.figure(figsize=(8, 5))
+plt.scatter(y_test, predictions, alpha=0.7, label="Predictions")
+
+minimum = min(y_test.min(), predictions.min())
+maximum = max(y_test.max(), predictions.max())
+
+plt.plot(
+    [minimum, maximum],
+    [minimum, maximum],
+    linestyle="--",
+    label="Ideal prediction line"
+)
+
+plt.xlabel("Actual Productivity Score")
+plt.ylabel("Predicted Productivity Score")
+plt.title("Linear Regression: Actual vs Predicted")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+# Plot 2: Residual plot
+residuals = y_test - predictions
+
+plt.figure(figsize=(8, 5))
+plt.scatter(predictions, residuals, alpha=0.7)
+plt.axhline(y=0, linestyle="--")
+
+plt.xlabel("Predicted Productivity Score")
+plt.ylabel("Residuals")
+plt.title("Residual Plot")
+plt.grid(True)
+plt.tight_layout()
+plt.show()
